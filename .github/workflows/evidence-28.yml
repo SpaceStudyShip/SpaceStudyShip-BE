@@ -1,0 +1,66 @@
+name: evidence-28
+on:
+  push:
+    branches: ['evidence/issue-28']
+permissions:
+  contents: read
+env:
+  TARGET: 699c80541abfe55177eee248db9fca034a77fd00
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TARGET }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: gradle }
+      - run: chmod +x gradlew && ./gradlew test --continue --no-daemon
+      - name: 결과 요약
+        if: always()
+        run: |
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          t=f=0
+          for p in sorted(glob.glob('*/build/test-results/test/*.xml')):
+              r=E.parse(p).getroot(); n=int(r.get('tests')); b=int(r.get('failures'))+int(r.get('errors')); t+=n; f+=b
+              print(f"{'FAIL' if b else 'PASS'} {n-b}/{n} {r.get('name').split('.')[-1]}")
+              for c in r.iter('testcase'):
+                  for x in list(c.findall('failure'))+list(c.findall('error')): print('   -',c.get('name'),'|',(x.get('message') or '')[:600])
+          print('합계',t,'실패',f)
+          P
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { PGPASSWORD: ci }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: ss }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ev }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TARGET }}', path: app }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: gradle }
+      - run: cd app && chmod +x gradlew && ./gradlew :SS-Web:bootJar -x test --no-daemon
+      - name: 서버 실행과 API 호출
+        run: |
+          # 이 실행에서만 쓰고 버리는 임시 키 (실제 Firebase, JWT 비밀값 아님)
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out k.pem 2>/dev/null
+          jq -n --rawfile k k.pem '{type:"service_account",project_id:"ci",private_key_id:"ci",private_key:$k,client_email:"ci@ci.iam.gserviceaccount.com",client_id:"1",token_uri:"https://oauth2.googleapis.com/token"}' > fb.json
+          export ACCESS_SECRET=$(openssl rand -base64 48); export TZ=Asia/Seoul
+          java -jar app/SS-Web/build/libs/app.jar --spring.profiles.active=ci --firebase.admin-sdk-path=file:$PWD/fb.json \
+            --spring.datasource.url=jdbc:postgresql://localhost:5432/ss --spring.datasource.username=postgres --spring.datasource.password=ci \
+            --spring.jpa.hibernate.ddl-auto=validate --jwt.access.secret=$ACCESS_SECRET --jwt.access.expiration=1h \
+            --jwt.refresh.secret=$ACCESS_SECRET --jwt.refresh.expiration=14d > app.log 2>&1 &
+          for i in $(seq 60); do curl -sf localhost:8080/actuator/health && break; sleep 1; done; echo
+          TZ= bash ev/flow.sh; r=$?
+          echo '== 서버 로그 =='; grep -E '\[Friend\]|\[Activity\]|ERROR|Migrating schema|Successfully applied|Started ' app.log | tail -n 40
+          [ $r = 0 ] || tail -n 60 app.log; exit $r
