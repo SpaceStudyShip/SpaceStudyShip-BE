@@ -48,7 +48,18 @@ public enum ErrorCode {
     PLANET_LOCKED(HttpStatus.BAD_REQUEST, "상위 행성이 아직 해금되지 않았습니다."),
     PREREQUISITE_NOT_CLEARED(HttpStatus.BAD_REQUEST, "이전 행성을 먼저 클리어해야 합니다."),
 
+    // Social
+    SELF_REQUEST(HttpStatus.BAD_REQUEST, "자기 자신에게는 친구 요청을 보낼 수 없습니다."),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 닉네임의 유저를 찾을 수 없습니다."),
+    ALREADY_FRIENDS(HttpStatus.CONFLICT, "이미 친구입니다."),
+    REQUEST_ALREADY_SENT(HttpStatus.CONFLICT, "이미 친구 요청을 보냈습니다."),
+    REQUEST_ALREADY_RECEIVED(HttpStatus.CONFLICT, "상대방이 이미 친구 요청을 보냈습니다."),
+    REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 친구 요청을 찾을 수 없습니다."),
+    REQUEST_NOT_PENDING(HttpStatus.BAD_REQUEST, "이미 처리된 친구 요청입니다."),
+    FRIEND_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 유저와 친구가 아닙니다."),
+
     // Common
+    FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "입력값이 유효하지 않습니다."),
     INVALID_REQUEST_BODY(HttpStatus.BAD_REQUEST, "요청 본문의 형식이 잘못되었습니다."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 HTTP 메소드입니다."),

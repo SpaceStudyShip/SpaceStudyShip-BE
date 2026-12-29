@@ -52,7 +52,11 @@ Social은 **Server-Only** 방식입니다.
 - 5분 초과 → OFFLINE
 ```
 
-클라이언트에서 주기적으로 heartbeat API를 호출하거나, API 호출 시 자동으로 `last_active_at`을 갱신하여 판별합니다.
+인증된 API를 호출할 때마다 서버가 `last_active_at`을 갱신하여 판별합니다 (1분에 한 번만 기록). 별도 heartbeat API는 없습니다.
+
+> **현재 구현 범위**: 타이머는 앱에서만 실행되고 종료 후에야 세션이 서버로 전송됩니다([03_timer.md](./03_timer.md)).
+> 서버가 "타이머 실행 중"을 알 방법이 없으므로 `STUDYING`은 아직 반환되지 않고, `studyDurationMinutes`와 `currentSubject`는 항상 `null`입니다.
+> 앱이 타이머 시작/종료를 서버에 알리는 API가 추가되면 이 값을 채웁니다.
 
 ---
 
@@ -502,6 +506,13 @@ UNIQUE 제약: (`from_user_id`, `to_user_id`, `status`='PENDING')
 
 UNIQUE 제약: (`user_id`, `friend_user_id`)
 양방향 저장: A→B, B→A 두 레코드
+
+### user_activities
+
+| 컬럼 | 타입 | 설명 |
+|------|------|------|
+| `user_id` | BIGINT (PK, FK → users) | 유저 ID |
+| `last_active_at` | TIMESTAMP | 마지막 API 호출 시각 (UTC) |
 
 ### 인덱스
 
