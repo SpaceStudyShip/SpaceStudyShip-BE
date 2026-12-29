@@ -23,7 +23,9 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.elipair.spacestudyship.study.todo.repository",
         "com.elipair.spacestudyship.study.fuel.repository",
         "com.elipair.spacestudyship.study.timer.repository",
-        "com.elipair.spacestudyship.study.exploration.repository"
+        "com.elipair.spacestudyship.study.exploration.repository",
+        "com.elipair.spacestudyship.study.social.repository",
+        "com.elipair.spacestudyship.member.repository"
 })
 public class StudyTestApplication {
 }
