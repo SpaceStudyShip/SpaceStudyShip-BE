@@ -10,11 +10,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 두 번째는 작업 전 main (원래 있던 실패를 구분하기 위한 비교)
+        ref: [699c80541abfe55177eee248db9fca034a77fd00, c705339fa97abd964d9ca2ef7dbbac12eb9439ea]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.TARGET }}' }
+        with: { ref: '${{ matrix.ref }}' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21', cache: gradle }
+      # Testcontainers 1.20.4가 쓰는 Docker API 1.32를 최신 Docker가 거부해서 버전을 지정
+      - run: echo 'api.version=1.44' > ~/.docker-java.properties
       - run: chmod +x gradlew && ./gradlew test --continue --no-daemon
       - name: 결과 요약
         if: always()

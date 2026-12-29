@@ -12,6 +12,7 @@ call(){ # 설명 기대코드 유저 메서드 경로 [본문]
  echo "[$r] $1 | $4 $5 -> $code"; [ -n "$BODY" ] && echo "       $BODY"; return 0; }
 want(){ if [ "$2" = "$3" ]; then echo "[PASS] $1 = $3"; else echo "[FAIL] $1: 기대 $2, 실제 $3"; FAIL=1; fi; }
 q "INSERT INTO members(id,social_id,social_type,nickname,created_at,updated_at) VALUES (101,'a','GOOGLE','나',now(),now()),(102,'b','GOOGLE','김우주',now(),now()),(103,'c','GOOGLE','박탐험',now(),now()),(104,'d','GOOGLE','이별자리',now(),now())" >/dev/null
+q "INSERT INTO user_fuel(user_id,created_at,updated_at) SELECT id,now(),now() FROM members WHERE id BETWEEN 101 AND 104" >/dev/null
 echo "== 마이그레이션 =="; q "SELECT version,description,success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1"
 echo "== 친구 요청 =="
 call "친구가 없을 때 목록" 200 101 GET /api/friends
